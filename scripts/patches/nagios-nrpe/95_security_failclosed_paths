@@ -5,8 +5,9 @@ Description: Close several fail-open / unchecked-allocation paths
    returns FALSE for NULL). The config parser now treats an
    allocation failure as an error, and both initialization-time
    strdup()s abort instead of running unfiltered.
- - The fd_set for the accept loop's select() was re-calloc()d without
-   a NULL check - an OOM would NULL-deref in FD_SET; now fatal.
+ - The fd_set for the accept loop's select() was allocated with
+   calloc() without a NULL check - an OOM would NULL-deref in FD_SET;
+   now fatal.
  - conn_check_peer() had no default case in its address-family
    switch: a peer of an unexpected family (e.g. AF_UNIX under an
    inetd super-server) skipped allowed_hosts entirely. Such peers
@@ -19,9 +20,11 @@ Description: Close several fail-open / unchecked-allocation paths
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 01:37:49.016835367 +0200
-+++ b/src/nrpe.c	2026-10-03 01:37:41.971942459 +0200
-@@ -144,6 +144,10 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 89d77c6..762c9ed 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -167,6 +167,10 @@ static void reset_config(void)
  	log_file = NULL;
  	free(nasty_metachars);
  	nasty_metachars = strdup(NASTY_METACHARS);
@@ -32,7 +35,7 @@ Forwarded: not-needed
  
  	// These shouldn't change on restart. Maybe warn or abort if detected?
  //	nrpe_group = NULL;
-@@ -217,8 +221,13 @@
+@@ -224,8 +228,13 @@ int main(int argc, char **argv)
  		return STATE_CRITICAL;
  	}
  
@@ -47,7 +50,7 @@ Forwarded: not-needed
  
  	/* initialize macros */
  	for (x = 0; x < MAX_COMMAND_ARGUMENTS; x++)
-@@ -631,6 +640,8 @@
+@@ -664,6 +673,8 @@ char* process_metachars(const char* input)
  	char* copy = strdup(input);
  	int i,j;
  	int length = strlen(input);
@@ -56,10 +59,10 @@ Forwarded: not-needed
  	for (i = 0, j = 0; j < length; i++, j++) {
  		if (copy[j] != '\\') {
  			copy[i] = copy[j];
-@@ -973,8 +984,15 @@
- 			}
+@@ -1014,9 +1025,15 @@ int read_config_file(char *filename)
+ 			keep_env_vars = strdup(varvalue);
  
- 		else if (!strcmp(varname, "nasty_metachars")) {
+ 		} else if (!strcmp(varname, "nasty_metachars")) {
 +			char *new_metachars = process_metachars(varvalue);
 +			if (new_metachars == NULL) {
 +				logit(LOG_ERR,
@@ -69,11 +72,12 @@ Forwarded: not-needed
 +			}
  			free(nasty_metachars);
 -			nasty_metachars = process_metachars(varvalue);
+-
 +			nasty_metachars = new_metachars;
- 		}
- 
- 		else if (!strcmp(varname, "log_file")) {
-@@ -1313,6 +1331,10 @@
+ 		} else if (!strcmp(varname, "log_file")) {
+ 			free(log_file);
+ 			log_file = strdup(varvalue);
+@@ -1362,6 +1379,10 @@ void wait_for_connections(void)
  		if (need_fdset > count_fdset) {
  			free(fdset);
  			fdset = (fd_set *) calloc(need_fdset, sizeof(fd_mask));
@@ -84,7 +88,7 @@ Forwarded: not-needed
  			count_fdset = need_fdset;
  		} else {
  			memset(fdset, 0, count_fdset * sizeof(fd_mask));
-@@ -1528,8 +1550,8 @@
+@@ -1581,8 +1602,8 @@ void conn_check_peer(int sock)
  #else
  	struct sockaddr			addr;
  #endif
@@ -95,7 +99,7 @@ Forwarded: not-needed
  
  	char      ipstr[INET6_ADDRSTRLEN];
  	socklen_t addrlen;
-@@ -1545,9 +1567,10 @@
+@@ -1598,9 +1619,10 @@ void conn_check_peer(int sock)
  		logit(LOG_ERR, "Error: Network server getpeername() failure (%d: %s)",
  			   errno, strerror(errno));
  
@@ -108,7 +112,7 @@ Forwarded: not-needed
  	}
  
  #ifdef HAVE_STRUCT_SOCKADDR_STORAGE
-@@ -1638,6 +1661,12 @@
+@@ -1691,6 +1713,12 @@ void conn_check_peer(int sock)
  					logit(LOG_DEBUG, "Host address is in allowed_hosts");
  			}
  			break;

@@ -13,9 +13,11 @@ Description: Bound config include recursion and fix an empty-path edge case
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 00:43:25.377026411 +0200
-+++ b/src/nrpe.c	2026-10-03 01:13:57.244293361 +0200
-@@ -678,6 +678,10 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 384552f..91909e6 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -711,6 +711,10 @@ char* process_metachars(const char* input)
  	return copy;
  }
  
@@ -26,7 +28,7 @@ Forwarded: not-needed
  /* read in the configuration file */
  int read_config_file(char *filename)
  {
-@@ -744,19 +748,25 @@
+@@ -776,19 +780,25 @@ int read_config_file(char *filename)
  			config_file[sizeof(config_file) - 1] = '\x0';
  
  			/* strip trailing / if necessary */
@@ -55,8 +57,8 @@ Forwarded: not-needed
  
  		} else if (!strcmp(varname, "max_commands")) {
  
-@@ -1028,7 +1038,8 @@
- 			continue;
+@@ -1078,7 +1088,8 @@ int read_config_dir(char *dirname)
+ 			return ERROR;
  		}
  		config_file[sizeof(config_file) - 1] = '\x0';
 -		stat(config_file, &buf);
@@ -65,7 +67,7 @@ Forwarded: not-needed
  
  		/* process this if it's a config file... */
  		x = strlen(dirfile->d_name);
-@@ -1039,7 +1050,11 @@
+@@ -1089,7 +1100,11 @@ int read_config_dir(char *dirname)
  				continue;
  
  			/* process the config file */
@@ -78,7 +80,7 @@ Forwarded: not-needed
  		}
  
  		/* recurse into subdirectories... */
-@@ -1050,7 +1065,11 @@
+@@ -1100,7 +1115,11 @@ int read_config_dir(char *dirname)
  				continue;
  
  			/* process the config directory */

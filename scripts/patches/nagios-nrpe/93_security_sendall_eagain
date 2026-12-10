@@ -7,9 +7,50 @@ Description: Retry EAGAIN in sendall() on non-blocking sockets
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/utils.c	2026-10-03 00:40:27.485387202 +0200
-+++ b/src/utils.c	2026-10-03 01:13:40.914366849 +0200
-@@ -389,16 +389,27 @@
+diff --git a/include/utils.h b/include/utils.h
+index 350dff0..2035ea0 100644
+--- a/include/utils.h
++++ b/include/utils.h
+@@ -42,7 +42,7 @@ int my_connect(const char*, struct sockaddr*, u_short, int, const char*, int);
+ void add_listen_addr(struct addrinfo**, int, char*, int);
+ int clean_environ(const char *keep_env_vars, const char *nrpe_user);
+ char* strip(char*);
+-int sendall(int, char*, int*);
++int sendall(int, char*, int*, int);
+ int recvall(int, char*, int*, int);
+ char *my_strsep(char**, const char*);
+ void open_log_file(void);
+diff --git a/src/check_nrpe.c b/src/check_nrpe.c
+index aa1685a..b58d3ba 100644
+--- a/src/check_nrpe.c
++++ b/src/check_nrpe.c
+@@ -1063,7 +1063,7 @@ int send_request(void)
+ 		rc = ssl_sendall(ssl, send_pkt, bytes_to_send);
+ 	else
+ #endif
+-		rc = sendall(sd, (char *)send_pkt, &bytes_to_send);
++		rc = sendall(sd, (char *)send_pkt, &bytes_to_send, socket_timeout);
+ 
+ 	if (v3_send_packet) {
+ 		free(v3_send_packet);
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 91909e6..04db5f7 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -1953,7 +1953,7 @@ void handle_connection(int sock)
+ 		ssl_sendall(ssl, send_pkt, bytes_to_send);
+ 	else
+ #endif
+-		sendall(sock, send_pkt, &bytes_to_send);
++		sendall(sock, send_pkt, &bytes_to_send, socket_timeout);
+ 
+ #ifdef HAVE_SSL
+ 	if (ssl) {
+diff --git a/src/utils.c b/src/utils.c
+index f06e143..6bcafa1 100644
+--- a/src/utils.c
++++ b/src/utils.c
+@@ -393,16 +393,27 @@ char *strip(char *buffer)
  }
  
  /* sends all data - thanks to Beej's Guide to Network Programming */
@@ -39,36 +80,3 @@ Forwarded: not-needed
  			break;
  		/* apply bytes we sent */
  		total += n;
---- a/include/utils.h	2026-10-03 00:38:00.854453665 +0200
-+++ b/include/utils.h	2026-10-03 01:13:40.914422929 +0200
-@@ -42,7 +42,7 @@
- void add_listen_addr(struct addrinfo**, int, char*, int);
- int clean_environ(const char *keep_env_vars, const char *nrpe_user);
- char* strip(char*);
--int sendall(int, char*, int*);
-+int sendall(int, char*, int*, int);
- int recvall(int, char*, int*, int);
- char *my_strsep(char**, const char*);
- void open_log_file();
---- a/src/check_nrpe.c	2026-10-03 00:38:00.855177672 +0200
-+++ b/src/check_nrpe.c	2026-10-03 01:13:47.742134625 +0200
-@@ -1057,7 +1057,7 @@
- 		rc = ssl_sendall(ssl, send_pkt, bytes_to_send);
- 	else
- #endif
--		rc = sendall(sd, (char *)send_pkt, &bytes_to_send);
-+		rc = sendall(sd, (char *)send_pkt, &bytes_to_send, socket_timeout);
- 
- 	if (v3_send_packet) {
- 		free(v3_send_packet);
---- a/src/nrpe.c	2026-10-03 00:43:25.377026411 +0200
-+++ b/src/nrpe.c	2026-10-03 01:13:57.244293361 +0200
-@@ -1878,7 +1897,7 @@
- 	/* send the response back to the client */
- 	bytes_to_send = pkt_size;
- 	if (use_ssl == FALSE)
--		sendall(sock, send_pkt, &bytes_to_send);
-+		sendall(sock, send_pkt, &bytes_to_send, socket_timeout);
- #ifdef HAVE_SSL
- 	else
- 		ssl_sendall(ssl, send_pkt, bytes_to_send);

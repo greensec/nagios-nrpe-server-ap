@@ -12,9 +12,11 @@ Description: Fix NULL dereference on all-delimiter request buffers in
 Origin: vendor
 Forwarded: not-needed
 ---
+diff --git a/src/nrpe.c b/src/nrpe.c
+index dc6443a..1509da6 100644
 --- a/src/nrpe.c
 +++ b/src/nrpe.c
-@@ -2814,6 +2814,10 @@
+@@ -2945,6 +2945,10 @@ int validate_request(v2_packet * v2pkt, v3_packet * v3pkt)
  #else
  	ptr = buff;
  #endif

@@ -4,6 +4,7 @@ Uploaders: Bas Couwenberg <sebastic@debian.org>
 Section: net
 Priority: optional
 Build-Depends: debhelper (>= 10),
+               autoconf-archive,
                libssl-dev,
                libwrap0-dev,
                openssl

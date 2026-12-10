@@ -7,10 +7,10 @@ daemon (`nagios-nrpe-server`), rebuilt with support for command arguments:
 - `dont_blame_nrpe=1` in the shipped default `nrpe.cfg`
 - `include_dir=/etc/nagios/nrpe.d/` moved before the local config include
   (via `debian/patches/99_update_default_cfg`)
-- upstream fixes released after NRPE 4.1.3 backported
-  (`debian/patches/90_upstream_*`, `92_upstream_*`)
+- built from the current Debian/upstream NRPE source (currently 4.2.0),
+  which includes the upstream fixes previously backported by this repository
 - several rounds of security and robustness fixes on top
-  (`debian/patches/9[1-6]_security_*`): TLS 1.2 minimum + hardened
+  (`debian/patches/9[1-8]_security_*`): TLS 1.2 minimum + hardened
   cipher list, fail-closed privilege dropping, `allowed_hosts`
   enforcement before forking and in inetd mode, an extended default
   metachar blacklist, bounded `include`/`include_dir` recursion,
@@ -24,9 +24,12 @@ The full catalog with per-patch details lives in [PATCHES.md](PATCHES.md).
 > arguments. Keep `allowed_hosts` in `/etc/nagios/nrpe.cfg` restricted to your
 > monitoring servers and use this only on trusted networks.
 
-> **TLS compatibility:** The daemon requires TLS 1.2 or newer with
-> non-anonymous ciphers on **all** shipped distributions, including
-> jessie/stretch (OpenSSL 1.0.1/1.1.0 both implement TLS 1.2). Stock
+> **TLS compatibility:** The daemon requires TLS 1.2 or newer on **all**
+> shipped distributions, including jessie/stretch (OpenSSL 1.0.1/1.1.0 both
+> implement TLS 1.2). The default cipher list disables NULL encryption and
+> LOW/EXP/RC4/MD5 ciphers; certificate-less NRPE still relies on anonymous
+> DH unless `ssl_cert_file` is configured, so tighten `ssl_cipher_list`
+> (for example by adding `!aNULL`) when using certificates. Stock
 > `check_nrpe` clients on any still-supported distro negotiate this fine;
 > very old clients pinned to TLS 1.0/1.1 will be refused. If you must
 > support those, set `ssl_version=TLSv1+` in `nrpe.cfg`.
@@ -48,15 +51,16 @@ drop-in replacement, but cannot be installed alongside the stock package.
 
 ### Currently supported Debian/Ubuntu versions
 
-* bullseye
+* bullseye *(EOL)*
 * bookworm
 * trixie
 * jammy
 * noble
-* stretch *(EOL — relaxed TLS defaults, see note above)*
-* jessie *(EOL — relaxed TLS defaults, see note above)*
+* stretch *(EOL)*
+* jessie *(EOL)*
 
-Packages are built for `amd64`.
+Packages are built for `amd64` on all supported flavors; bookworm and trixie
+are also built for `arm64`.
 
 ### How to add this repository
 
@@ -143,14 +147,14 @@ To build locally, run on a Debian/Ubuntu system (or container) of the
 desired flavor:
 
 ```bash
-./scripts/build.sh        # optional first arg: build number (default: 1)
+./scripts/build.sh        # optional first arg: build number (default: 17)
 ```
 
 The script fetches the newest `nagios-nrpe` source package published in
-Debian unstable (currently 4.1.3) so every supported distro is built from the
+Debian unstable (currently 4.2.0) so every supported distro is built from the
 same latest upstream release, applies the changes from `scripts/prepare/` and
 `scripts/patches/`, bumps the version to
-`<upstream>-<revision>*1000+<build>~<codename>1` (e.g. `4.1.3-1001~trixie1`)
+`<upstream>-<revision>*1000+<build>~<codename>1` (e.g. `4.2.0-1017~trixie1`)
 and produces the `.deb` files in the working directory. Supported flavors are
 listed in `.github/supported-releases.txt` (EOL releases use their
 `debian/eol:*` container images).
@@ -165,6 +169,9 @@ directory exists at the repository root, swaps it in place of the
 upstream `debian/` tree. The overlays (`debian.jessie/` → debhelper 9 +
 `--with systemd`, `debian.stretch/` → debhelper 10) keep the same file
 layout and let `scripts/prepare/` perform the package rename as usual.
+The overlays only carry the old debhelper compatibility machinery; the
+changelog and quilt patch series are taken from the resolved Debian source
+at build time.
 
 Distribution-specific source patches live in `scripts/patches/` with a
 `legacy_` prefix (currently `legacy_compat`: a `dh.h` include fix

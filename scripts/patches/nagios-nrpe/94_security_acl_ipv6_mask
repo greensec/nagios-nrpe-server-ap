@@ -7,9 +7,11 @@ Description: Reject non-numeric IPv6 prefix lengths in allowed_hosts
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/acl.c	2026-10-03 01:14:43.113157567 +0200
-+++ b/src/acl.c	2026-10-03 01:25:00.455339860 +0200
-@@ -316,6 +316,15 @@
+diff --git a/src/acl.c b/src/acl.c
+index 7c6ebc0..179ead4 100644
+--- a/src/acl.c
++++ b/src/acl.c
+@@ -298,6 +298,15 @@ int add_ipv6_to_acl(char *ipv6) {
  	/* Check whether there is a netmask */
  	if (mask_part && *mask_part) {
  		/* If so, build a netmask */

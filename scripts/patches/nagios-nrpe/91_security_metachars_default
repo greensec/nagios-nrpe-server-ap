@@ -9,9 +9,11 @@ Description: Extend the default nasty-metacharacter blacklist
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-02 22:54:59.604278211 +0200
-+++ b/src/nrpe.c	2026-10-03 00:07:45.628584284 +0200
-@@ -64,7 +64,7 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index ec738db..2d33fe2 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -64,7 +64,7 @@ int       rfc931_timeout=15;
  
  #define DEFAULT_COMMAND_TIMEOUT			60	/* default timeout for execution of plugins */
  #define MAXFD							64

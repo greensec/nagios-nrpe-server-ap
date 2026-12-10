@@ -6,9 +6,11 @@ Description: Initialize pw in drop_privileges
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 01:37:49.016835367 +0200
-+++ b/src/nrpe.c	2026-10-03 01:37:41.971942459 +0200
-@@ -2435,7 +2464,7 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 762c9ed..18a1453 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -2593,7 +2593,7 @@ int drop_privileges(char *user, char *group, int full_drop)
  	uid_t     uid = (uid_t)-1;
  	gid_t     gid = (gid_t)-1;
  	struct group *grp;

@@ -8,9 +8,11 @@ Description: Enforce allowed_hosts in inetd mode
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 01:14:43.143427534 +0200
-+++ b/src/nrpe.c	2026-10-03 01:25:00.428399019 +0200
-@@ -484,6 +484,7 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 04db5f7..b6ccca1 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -511,6 +511,7 @@ void run_inetd(void)
  	check_privileges();			/* make sure we're not root */
  	close(2);					/* redirect STDERR to /dev/null */
  	open("/dev/null", O_WRONLY);

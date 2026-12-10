@@ -19,9 +19,25 @@ Description: Harden TLS defaults to TLSv1.2+ and a restricted cipher list
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-02 22:54:59.604278211 +0200
-+++ b/src/nrpe.c	2026-10-03 00:07:56.870514442 +0200
-@@ -160,9 +160,9 @@
+diff --git a/sample-config/nrpe.cfg.in b/sample-config/nrpe.cfg.in
+index 14cbfc5..d83c4fb 100644
+--- a/sample-config/nrpe.cfg.in
++++ b/sample-config/nrpe.cfg.in
+@@ -216,6 +216,9 @@ connection_timeout=300
+ 
+ #ssl_version=SSLv2+
+ 
++# this package is built with a TLSv1.2 minimum
++ssl_version=TLSv1.2+
++
+ # SSL USE ADH
+ # This is for backward compatibility and is DEPRECATED. Set to 1 to enable
+ # ADH or 2 to require ADH. 1 is currently the default but will be changed
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 2d33fe2..384552f 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -124,9 +124,9 @@ int       disable_syslog = FALSE;
  
  SslParms sslprm = {
  #if OPENSSL_VERSION_NUMBER >= 0x10100000
@@ -33,15 +49,3 @@ Forwarded: not-needed
  #endif
  };
  
---- a/sample-config/nrpe.cfg.in	2026-10-02 22:54:59.600558174 +0200
-+++ b/sample-config/nrpe.cfg.in	2026-10-03 00:07:56.870674694 +0200
-@@ -216,6 +216,9 @@
- 
- #ssl_version=SSLv2+
- 
-+# this package is built with a TLSv1.2 minimum
-+ssl_version=TLSv1.2+
-+
- # SSL USE ADH
- # This is for backward compatibility and is DEPRECATED. Set to 1 to enable
- # ADH or 2 to require ADH. 1 is currently the default but will be changed

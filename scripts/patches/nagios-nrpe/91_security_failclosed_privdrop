@@ -10,9 +10,11 @@ Description: Fail closed when dropping privileges
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-02 22:54:59.604278211 +0200
-+++ b/src/nrpe.c	2026-10-03 00:08:47.103927092 +0200
-@@ -574,7 +574,10 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 9093175..ec738db 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -605,7 +605,10 @@ void set_stdio_sigs(void)
  	clean_environ(keep_env_vars, nrpe_user);
  
  	/* drop and then check privileges */
@@ -24,7 +26,7 @@ Forwarded: not-needed
  	check_privileges();
  }
  
-@@ -2201,7 +2204,9 @@
+@@ -2273,7 +2276,9 @@ int my_system(char *command, int timeout, int *early_timeout, char **output)
  		if (SETEUID(0) == -1 && debug)
  			logit(LOG_WARNING, "WARNING: my_system() seteuid(0): %s", strerror(errno));
  
@@ -35,7 +37,7 @@ Forwarded: not-needed
  		close(fd[0]);			/* close pipe for reading */
  		setpgid(0, 0);			/* become process group leader */
  
-@@ -2356,8 +2361,10 @@
+@@ -2530,8 +2535,10 @@ int drop_privileges(char *user, char *group, int full_drop)
  			grp = (struct group *)getgrnam(group);
  			if (grp != NULL)
  				gid = (gid_t) (grp->gr_gid);
@@ -48,7 +50,7 @@ Forwarded: not-needed
  			endgrent();
  
  		} else
-@@ -2366,8 +2373,10 @@
+@@ -2540,8 +2547,10 @@ int drop_privileges(char *user, char *group, int full_drop)
  
  		/* set effective group ID if other than current EGID */
  		if (gid != getegid()) {
@@ -61,7 +63,7 @@ Forwarded: not-needed
  		}
  	}
  
-@@ -2380,8 +2389,10 @@
+@@ -2554,8 +2563,10 @@ int drop_privileges(char *user, char *group, int full_drop)
  			pw = (struct passwd *)getpwnam(user);
  			if (pw != NULL)
  				uid = (uid_t) (pw->pw_uid);
@@ -74,7 +76,7 @@ Forwarded: not-needed
  			endpwent();
  
  		} else
-@@ -2403,10 +2414,14 @@
+@@ -2577,10 +2588,14 @@ int drop_privileges(char *user, char *group, int full_drop)
  #endif
  
  			if (full_drop) {

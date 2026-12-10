@@ -1,59 +1,94 @@
-Description: Fix three my_system() output/status handling bugs
- - Fork-failure path wrote '*output[output_size - 1]' which parses as
-   *(output[i]): a pointer dereference through an out-of-bounds array
-   index, i.e. a wild write instead of terminating the buffer.
- - The parent never checked waitpid() or WIFEXITED(), so a plugin
-   killed by a signal (timeout SIGKILL, OOM killer, crash) yielded a
-   garbage status whose WEXITSTATUS could read as 0, reporting a dead
-   plugin as STATE_OK. Signal death/wait failure now maps to
+Description: Fix my_system() output/status handling bugs
+ - The fork-failure asprintf() was unchecked; on allocation failure
+   *output stayed NULL and the caller later crashed in strcmp(). It
+   now falls back to a small error string, exiting the connection
+   child if even that fails.
+ - The parent never checked waitpid() or WIFEXITED() for the
+   command execution child, so abnormal child termination or a wait
+   failure could leave the status undefined and potentially report
+   STATE_OK. Child signal death/wait failure now maps to
    STATE_CRITICAL, which also feeds the early_timeout detection.
- - The 64K output calloc() was unchecked; a failure left *output NULL
-   and the caller then crashed in strcmp(). Falls back to a small
-   error string, exits the connection child if even that fails.
+ - The 64K output calloc() was unchecked; it now uses the same
+   fallback after terminating the plugin child.
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 01:14:43.143427534 +0200
-+++ b/src/nrpe.c	2026-10-03 01:25:00.428399019 +0200
-@@ -2257,8 +2258,14 @@
- 		if (packet_ver == NRPE_PACKET_VERSION_2) {
- 			int       output_size = sizeof(v2_packet);
- 			*output = calloc(1, output_size);
-+			if (*output == NULL) {
-+				logit(LOG_ERR, "ERROR: my_system() could not allocate output buffer");
-+				close(fd[0]);
-+				close(fd[1]);
-+				return STATE_UNKNOWN;
-+			}
- 			strncpy(*output, buffer, output_size - 1);
--			*output[output_size - 1] = '\0';
-+			(*output)[output_size - 1] = '\0';
- 		} else
- 			*output = strdup(buffer);
+diff --git a/src/nrpe.c b/src/nrpe.c
+index b6ccca1..352dd8a 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -2279,8 +2279,11 @@ int my_system(char *command, int timeout, int *early_timeout, char **output)
  
-@@ -2341,9 +2348,11 @@
- 		commands_running++;
- 
- 		close(fd[1]);			/* close pipe for writing */
--		waitpid(pid, &status, 0);	/* wait for child to exit */
-+		if (waitpid(pid, &status, 0) == -1 || !WIFEXITED(status))
-+			result = STATE_CRITICAL;	/* child was killed or wait failed */
-+		else
-+			result = WEXITSTATUS(status);	/* get the exit code returned from the program */
- 		time(&end_time);		/* get the end time for running the command */
--		result = WEXITSTATUS(status);	/* get the exit code returned from the program */
- 
- 		/* because of my idiotic idea of having UNKNOWN states be equivalent to -1, I must hack things a bit... */
- 		if (result == 255)
-@@ -2360,6 +2369,11 @@
- 			output_size = 1024 * 64;	/* Maximum buffer is 64K */
- 			*output = calloc(1, output_size);
- 		}
-+		if (*output == NULL) {
-+			logit(LOG_ERR, "ERROR: my_system() could not allocate output buffer");
+ 	/* return an error if we couldn't fork */
+ 	if (pid == -1) {
+-		if (asprintf(output, "NRPE: Call to fork() failed (errno=%i)\n", errno) == -1)
++		if (asprintf(output, "NRPE: Call to fork() failed (errno=%i)\n", errno) == -1) {
+ 			logit(LOG_ERR, "Unable to build output, possible memory issue, bailing out...");
 +			if ((*output = strdup("NRPE: Unable to allocate output buffer\n")) == NULL)
 +				exit(STATE_CRITICAL);
 +		}
  
- 		/* try and read the results from the command output (retry if we encountered a signal) */
- 		for (;;) {
+ 		/* close both ends of the pipe */
+ 		close(fd[0]);
+@@ -2322,11 +2325,12 @@ int my_system(char *command, int timeout, int *early_timeout, char **output)
+ int my_system_parent(pid_t pid, int fd, int timeout, time_t start_time, int *early_timeout, char **output)
+ {
+ 	time_t    end_time;
+-	int       status;
++	int       status = 0;
+ 	int       result;
+ 	int       output_size = 1024 * 64;	/* Maximum buffer is 64K */
+ 	int       bytes_read = 0;
+ 	int       do_wait = 1;
++	int       have_status = 0;
+ 
+ 	commands_running++;
+ 
+@@ -2334,6 +2338,17 @@ int my_system_parent(pid_t pid, int fd, int timeout, time_t start_time, int *ear
+ 		output_size = MAX_PACKETBUFFER_LENGTH;
+ 	}
+ 	*output = calloc(1, output_size);
++	if (*output == NULL) {
++		logit(LOG_ERR, "ERROR: my_system() could not allocate output buffer");
++		close(fd);
++		kill((pid_t) (-pid), SIGTERM);
++		kill((pid_t) (-pid), SIGKILL);
++		waitpid(pid, &status, 0);
++		commands_running--;
++		if ((*output = strdup("NRPE: Unable to allocate output buffer\n")) == NULL)
++			exit(STATE_CRITICAL);
++		return STATE_UNKNOWN;
++	}
+ 
+ 	while (1) {
+ 		int rc;
+@@ -2343,7 +2358,11 @@ int my_system_parent(pid_t pid, int fd, int timeout, time_t start_time, int *ear
+ 		if (do_wait) {
+ 			/* Check for child exit */
+ 			rc = waitpid(pid, &status, WNOHANG);
+-			if (rc == pid || rc == -1) {
++			if (rc == pid) {
++				time(&end_time);	/* get the end time for running the command */
++				do_wait = 0;
++				have_status = 1;
++			} else if (rc == -1) {
+ 				time(&end_time);	/* get the end time for running the command */
+ 				do_wait = 0;
+ 			}
+@@ -2389,10 +2408,14 @@ int my_system_parent(pid_t pid, int fd, int timeout, time_t start_time, int *ear
+ 
+ 	if (do_wait) {
+ 		/* Child hasn't exited yet*/
+-		waitpid(pid, &status, 0);
++		if (waitpid(pid, &status, 0) == pid)
++			have_status = 1;
+ 		time(&end_time);	/* get the end time for running the command */
+ 	}
+-	result = WEXITSTATUS(status);	/* get the exit code returned from the program */
++	if (!have_status || !WIFEXITED(status))
++		result = STATE_CRITICAL;	/* child was killed or wait failed */
++	else
++		result = WEXITSTATUS(status);	/* get the exit code returned from the program */
+ 
+ 	/* check bounds on the return value */
+ 	if (result < 0 || result > 3)

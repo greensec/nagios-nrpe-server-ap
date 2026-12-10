@@ -9,6 +9,8 @@
 #   4. TLS floor is enforced: TLS1.2 succeeds, TLS1.0/1.1 are refused
 #      (91_security_tls_hardening)
 #   5. end-to-end check via the built check_nrpe plugin
+#   6. maximum-size v4 response survives intact
+#      (91_security_buffer_length_ntohl)
 #
 # Probe exit codes (scripts/test/nrpe_probe.py):
 #   0 valid NRPE response, 2 connection denied/reset, 3 invalid/empty
@@ -57,6 +59,14 @@ sed -i \
 grep -q '^dont_blame_nrpe=' "${CFG}" || echo 'dont_blame_nrpe=1' >> "${CFG}"
 grep -q '^command\[test_ok\]=' "${CFG}" || \
     echo 'command[test_ok]=/bin/echo TESTOK' >> "${CFG}"
+cat > /tmp/nrpe-smoke-large-output <<'EOF'
+#!/usr/bin/python3
+import sys
+sys.stdout.write('A' * 65535)
+EOF
+chmod +x /tmp/nrpe-smoke-large-output
+grep -q '^command\[test_large\]=' "${CFG}" || \
+    echo 'command[test_large]=/tmp/nrpe-smoke-large-output' >> "${CFG}"
 
 PIDFILE="$(sed -n 's/^pid_file=\s*\(.*\)/\1/p' "${CFG}" | head -1)"
 PIDFILE="${PIDFILE:-/var/run/nagios/nrpe.pid}"
@@ -174,6 +184,18 @@ if [ "${rc}" -eq 0 ] && [ "${out}" = "TESTOK" ]; then
     ok "check_nrpe returned '${out}'"
 else
     fail "check_nrpe rc=${rc} out='${out}'"
+fi
+
+# --- test 6: maximum-size v4 response --------------------------------------
+say "test: maximum-size v4 response is returned intact"
+out="$("${PLUGIN}" -H "${HOST}" -p "${PORT}" -c test_large -t 20 2>/dev/null)"
+rc=$?
+len=${#out}
+non_a="$(printf %s "${out}" | tr -d 'A')"
+if [ "${rc}" -eq 0 ] && [ "${len}" -eq 65535 ] && [ -z "${non_a}" ]; then
+    ok "65535-byte response returned intact"
+else
+    fail "maximum-size response rc=${rc} len=${len}"
 fi
 
 say "result: ${PASS} passed, ${FAIL} failed"

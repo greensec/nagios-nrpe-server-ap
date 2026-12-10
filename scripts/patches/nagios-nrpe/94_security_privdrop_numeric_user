@@ -10,9 +10,11 @@ Description: Resolve passwd entry for initgroups during privilege drop
 Origin: vendor
 Forwarded: not-needed
 ---
---- a/src/nrpe.c	2026-10-03 01:14:43.143427534 +0200
-+++ b/src/nrpe.c	2026-10-03 01:25:00.428399019 +0200
-@@ -2475,8 +2489,28 @@
+diff --git a/src/nrpe.c b/src/nrpe.c
+index 352dd8a..89d77c6 100644
+--- a/src/nrpe.c
++++ b/src/nrpe.c
+@@ -2619,8 +2619,28 @@ int drop_privileges(char *user, char *group, int full_drop)
  		if (uid != geteuid()) {
  		/* set effective user ID if other than current EUID */
  #ifdef HAVE_INITGROUPS

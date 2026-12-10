@@ -138,9 +138,13 @@ for PACKAGE in "${PACKAGES[@]}"; do
         mv debian debian.upstream
         cp -a "${PACKAGING_OVERLAY}" debian
         # the overlay ships no quilt series: reuse upstream's, since its
-        # patches were already applied to the tree by dpkg-source -x
+        # patches were already applied to the tree by dpkg-source -x.
+        # Also reuse the resolved source's changelog: the overlays only carry
+        # build-system compatibility files and must not select the package
+        # version.
         mkdir -p debian/patches
         cp -a debian.upstream/patches/. debian/patches/
+        cp -a debian.upstream/changelog debian/changelog
         rm -rf debian.upstream
     fi
 
@@ -211,8 +215,7 @@ for PACKAGE in "${PACKAGES[@]}"; do
         for x in "$SCRIPTDIR/patches/${PACKAGE}"/*; do
             [ -e "${x}" ] || continue
             # 'legacy_*' patches carry EOL-distribution compatibility
-            # fixes (e.g. relaxed TLS floor); they must not be applied
-            # to the modern builds
+            # fixes; they must not be applied to the modern builds
             case "$(basename "${x}")" in
                 legacy_*)
                     if [ -z "${PACKAGING_OVERLAY}" ]; then
@@ -225,6 +228,31 @@ for PACKAGE in "${PACKAGES[@]}"; do
             cp -v "${x}" debian/patches/
             basename "${x}" >> debian/patches/series
         done
+    fi
+
+    # dpkg-source can silently skip preparation of the remaining quilt series
+    # when the next patch no longer applies. Apply the series explicitly and
+    # verify every entry so a source-update patch mismatch can never produce
+    # a deceptively successful but unhardened package.
+    if [ -s debian/patches/series ]; then
+        statusline "Verify quilt patch series"
+        dpkg-source --before-build .
+        missing_patches=""
+        while IFS= read -r series_line; do
+            patch_name=$(printf '%s\n' "${series_line}" | awk '{print $1}')
+            case "${patch_name}" in
+                ''|'#'*)
+                    continue
+                    ;;
+            esac
+            if ! grep -qxF "${patch_name}" .pc/applied-patches 2>/dev/null; then
+                missing_patches="${missing_patches} ${patch_name}"
+            fi
+        done < debian/patches/series
+        if [ -n "${missing_patches}" ]; then
+            errorline "Quilt patches were not applied:${missing_patches}"
+            exit 1
+        fi
     fi
 
     cat <<EOF >debian/changelog.2
