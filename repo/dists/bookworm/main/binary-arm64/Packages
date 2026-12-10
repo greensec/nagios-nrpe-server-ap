@@ -1,9 +1,9 @@
 Package: nagios-nrpe-server-ap
 Source: nagios-nrpe
-Version: 4.1.3-1017~bookworm1
+Version: 4.2.0-1017~bookworm1
 Architecture: arm64
 Maintainer: Debian Nagios Maintainer Group <pkg-nagios-devel@lists.alioth.debian.org>
-Installed-Size: 525
+Installed-Size: 524
 Pre-Depends: adduser, init-system-helpers (>= 1.54~)
 Depends: libc6 (>= 2.34), libssl3 (>= 3.0.0), libwrap0 (>= 7.6-4~)
 Recommends: monitoring-plugins-basic | monitoring-plugins
@@ -14,11 +14,11 @@ Provides: nagios-nrpe-server
 Homepage: https://github.com/NagiosEnterprises/nrpe
 Priority: optional
 Section: net
-Filename: pool/main/n/nagios-nrpe/nagios-nrpe-server-ap_4.1.3-1017~bookworm1_arm64.deb
-Size: 367808
-SHA256: fd19ccb1e43853fe0e7adcf585ba4e335fd4c86d7d8e49dc8ee202e78a31d841
-SHA1: d275c4e60c455ceb3a25064a52aab56e17a09f0e
-MD5sum: b8951abde2f14ada4b8e179c76fdcdeb
+Filename: pool/main/n/nagios-nrpe/nagios-nrpe-server-ap_4.2.0-1017~bookworm1_arm64.deb
+Size: 369484
+SHA256: 616801960e4630cbcb6586d0fe2e02d51d6666ec8be99b8f22368be5628a189a
+SHA1: a77a2a7d52621a9f87e87ac5eb285437911cbb1d
+MD5sum: 9f7a1f10ea2c220d86f30bc3d3def6ec
 Description: Nagios Remote Plugin Executor Server
  Nagios is a host/service/network monitoring and management system.
  .

@@ -1,11 +1,11 @@
 Package: nagios-nrpe-server-ap
 Source: nagios-nrpe
-Version: 4.1.3-1017~noble1
+Version: 4.2.0-1017~noble1
 Architecture: amd64
 Maintainer: Debian Nagios Maintainer Group <pkg-nagios-devel@lists.alioth.debian.org>
-Installed-Size: 457
+Installed-Size: 460
 Pre-Depends: adduser, init-system-helpers (>= 1.54~)
-Depends: libc6 (>= 2.34), libssl3t64 (>= 3.0.0), libwrap0 (>= 7.6-4~)
+Depends: libc6 (>= 2.38), libssl3t64 (>= 3.0.0), libwrap0 (>= 7.6-4~)
 Recommends: monitoring-plugins-basic | monitoring-plugins
 Suggests: xinetd | inetd
 Conflicts: nagios-nrpe-doc, nagios-nrpe-server
@@ -14,11 +14,11 @@ Provides: nagios-nrpe-server
 Homepage: https://github.com/NagiosEnterprises/nrpe
 Priority: optional
 Section: net
-Filename: pool/main/n/nagios-nrpe/nagios-nrpe-server-ap_4.1.3-1017~noble1_amd64.deb
-Size: 357050
-SHA256: 490aed9c1abce40f0730cdab9587f37a408b128915e48f1fc1ea1b53505ebad1
-SHA1: 5278abb0947507a9d739e855aee5fbfa853d22ea
-MD5sum: b7c4f7f6528c209076050aac00c7332a
+Filename: pool/main/n/nagios-nrpe/nagios-nrpe-server-ap_4.2.0-1017~noble1_amd64.deb
+Size: 358280
+SHA256: 48bdc592d84b74aba9b336705e7f6514e3d8f346fe6e1e40f4ce635181457aab
+SHA1: 808ac90fab4058cbe57e0fdb368ba0be9b54fba6
+MD5sum: d5e6af084e0e50ac6548d9c0931978c9
 Description: Nagios Remote Plugin Executor Server
  Nagios is a host/service/network monitoring and management system.
  .
