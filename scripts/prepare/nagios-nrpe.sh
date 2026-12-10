@@ -10,6 +10,15 @@ if ! grep -q "^Package: ${new_pkg}\$" debian/control; then
     exit 1
 fi
 
+if ! sed -n '1,/^$/p' debian/control | grep -q '^Priority:'; then
+    sed -i '1,/^$/{/^Section: /a Priority: optional
+}' debian/control
+fi
+if ! sed -n '1,/^$/p' debian/control | grep -q '^Priority:'; then
+    echo "ERROR: failed to ensure Priority in debian/control" >&2
+    exit 1
+fi
+
 # The renamed package ships the same files as the original daemon package,
 # so it must conflict with it. It also provides/replaces it so packages
 # depending on ${old_pkg} still resolve. Scope the edit to the renamed

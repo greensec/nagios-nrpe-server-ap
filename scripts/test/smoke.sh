@@ -41,6 +41,13 @@ apt-get update -qq
 apt-get install -y --no-install-recommends python3 openssl adduser >/dev/null
 
 say "installing built packages"
+server_deb=(./nagios-nrpe-server-ap_*.deb)
+for field in Section Priority; do
+    if [ -z "$(dpkg-deb -f "${server_deb[0]}" "${field}" 2>/dev/null)" ]; then
+        say "server package metadata missing ${field}"
+        exit 1
+    fi
+done
 dpkg -i ./nagios-nrpe-server-ap_*.deb ./nagios-nrpe-plugin_*.deb \
     || { apt-get -f install -y && \
          dpkg -i ./nagios-nrpe-server-ap_*.deb ./nagios-nrpe-plugin_*.deb; }
